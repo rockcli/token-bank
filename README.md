@@ -1,7 +1,7 @@
 # Token Bank
 
-> **Status:** Architecture & Specification (Docs-First — MVP implementation coming next).
-> The `packages/` and `apps/` directories are not yet scaffolded. Read [`DESIGN.md`](DESIGN.md) for the complete technical specification, or use the [Agent-Assisted Setup & Operations Guide](#agent-assisted-setup--operations-guide) below to check local prerequisites today.
+> **Status:** MVP v0.1 Implemented & Tested (macOS verified; Linux cross-host verification pending).
+> The TypeScript monorepo (`packages/crypto`, `packages/protocol`, `apps/server`, `apps/cli`) is implemented and verified with unit, integration, and 8-scenario end-to-end acceptance tests on macOS. Read [`DESIGN.md`](DESIGN.md) for the complete technical specification, or use the [Agent-Assisted Setup & Operations Guide](#agent-assisted-setup--operations-guide) below to build and run locally.
 
 **End-to-end encrypted peer-to-peer Codex task exchange for small trusted friend groups (3–10 people).**
 Share spare Codex subscription quota (rolling 5-hour and weekly usage windows) by running asynchronous coding tasks on each other's machines—without ever sharing ChatGPT passwords, OAuth tokens, or `auth.json`.
@@ -68,9 +68,9 @@ Sharing account credentials directly is unsafe and awkward. Proxying reverse-eng
 
 ---
 
-## Planned CLI Workflow
+## CLI Workflow
 
-> **Note:** Commands below describe the MVP specification in [`DESIGN.md`](DESIGN.md) and are not yet runnable until MVP implementation lands.
+> **Note:** After building (`pnpm install --frozen-lockfile && pnpm build`), link binaries (`pnpm --filter @token-bank/cli link --global` / `pnpm --filter @token-bank/server link --global`) or run via `pnpm --filter @token-bank/cli exec tb ...` and `pnpm --filter @token-bank/server exec tbd ...`.
 
 ### Coordinator (`tbd`) — Hosted by one friend behind a TLS reverse proxy
 
@@ -137,26 +137,29 @@ tb ledger
 
 ## Agent-Assisted Setup & Operations Guide
 
-You do not need to distribute prebuilt binaries manually. Friends can point their AI coding agent (Codex, Claude Code, etc.) directly at this repository to verify local requirements today and install/configure `tb` from a pinned release tag or commit once the MVP packages are committed.
+You do not need to distribute prebuilt binaries manually. Friends can point their AI coding agent (Codex, Claude Code, etc.) directly at this repository to check prerequisites, build from a pinned commit or release tag, and configure `tb` locally.
 
 ### Copy-Paste Setup Prompt for Your Coding Agent
 
 ```text
-Inspect https://github.com/rockcli/token-bank (specifically README.md and DESIGN.md).
+Inspect https://github.com/rockcli/token-bank (specifically README.md and DESIGN.md) and help me set up Token Bank:
 
-First, check the repository status:
-- If packages/ and apps/ are not implemented yet (docs-first stage), run ONLY read-only local prerequisite checks for me:
-  1. Confirm OS is macOS or Linux.
-  2. Check `node -v` (>= 22.13 LTS required for both client and server), `pnpm -v` (>= 9.0), and `git --version` (>= 2.30).
-  3. Check `codex --version` (>= 0.170.0) and `codex login status`.
-  4. Report what is ready and what is missing, then stop.
+1. Run read-only prerequisite checks first:
+   - Confirm OS is macOS or Linux.
+   - Check `node -v` (>= 22.13 LTS required for both client and server), `pnpm -v` (>= 9.0), and `git --version` (>= 2.30).
+   - Check `codex --version` (>= 0.170.0) and `codex login status`.
+   - Report any missing prerequisites before installing.
 
-Once the TypeScript monorepo implementation exists in this repository:
-1. Check out a release tag (or verified commit SHA) from https://github.com/rockcli/token-bank, review workspace package scripts, install dependencies with `pnpm install --frozen-lockfile`, and build (`pnpm build`).
-2. Run `tb doctor` and verify all checks (including sandbox read/write denial probes) pass.
-3. Ask me for my coordinator URL and preferred display name, then guide me to run `tb join` interactively so I can enter my one-time invite code directly without pasting secrets into chat.
-4. Guide me to verify each friend's fingerprint out-of-band with `tb peers verify`.
-5. Before running `tb share`, ask me for duration/task/token limits and keep default `read-only` mode and `--review manual` unless I explicitly ask for `--allow-write` or `--review agent`.
+2. Build from source using a pinned release tag or verified commit SHA from https://github.com/rockcli/token-bank:
+   - Review workspace package scripts, run `pnpm install --frozen-lockfile`, and run `pnpm build`.
+   - Optionally run `pnpm test` to verify unit & integration suites locally.
+   - Run `tb doctor` (via `pnpm --filter @token-bank/cli exec tb doctor` or globally linked `tb`) and verify all checks—including the live sandbox read/write isolation probes—pass.
+
+3. Configure my identity & trusted peers:
+   - Ask me for my coordinator URL and preferred display name, then guide me to run `tb join` interactively (`tb join <url> --name <handle>`) so I enter my one-time invite token directly without pasting secrets into chat.
+   - Guide me to verify each friend's 128-bit fingerprint out-of-band with `tb peers verify`.
+
+4. Before running `tb share`, ask me for duration/task/token limits and keep default `read-only` mode and `--review manual` unless I explicitly ask for `--allow-write` or `--review agent`.
 
 Strict safety rules while helping me:
 - NEVER read, print, copy, or transmit `~/.codex/auth.json`, `~/.config/token-bank/identity.json`, or invite tokens.

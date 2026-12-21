@@ -1,0 +1,22 @@
+{
+  "name": "token-bank",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b packages/crypto packages/protocol apps/server apps/cli && node -e \"for(const f of ['apps/cli/dist/src/index.js','apps/server/dist/src/cli.js'])require('fs').chmodSync(f,0o755)\"",
+    "typecheck": "tsc -p packages/crypto/tsconfig.json --noEmit && tsc -p packages/protocol/tsconfig.json --noEmit && tsc -p apps/server/tsconfig.json --noEmit && tsc -p apps/cli/tsconfig.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "test:e2e": "tsc -p tsconfig.e2e.json && node --test \"dist-e2e/**/*.test.js\"",
+    "clean": "rm -rf packages/*/dist apps/*/dist dist-e2e *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.8.2"
+  }
+}

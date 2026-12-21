@@ -4,6 +4,7 @@ node_modules/
 
 # TypeScript / build artifacts
 dist/
+dist-e2e/
 build/
 coverage/
 *.tsbuildinfo

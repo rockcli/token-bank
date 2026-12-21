@@ -1,6 +1,6 @@
 # Token Bank — Architecture & Engineering Specification
 
-> **Document Status:** Specification v0.2 (Docs-First, post dual-review P0/P1 revision). This document defines the complete engineering design for implementing the Token Bank MVP in TypeScript on Node.js.
+> **Document Status:** Specification v0.2 (MVP v0.1 Implemented & Verified on macOS; Linux cross-host verification pending). This document defines the architecture and implemented engineering design for Token Bank in TypeScript on Node.js.
 
 ---
 
@@ -424,7 +424,7 @@ The runner **must never** emit `--trust`, `--dangerously-bypass-approvals-and-sa
    - **Optional sandboxed automated pre-screener (`--review agent` & `--reviewer-cmd`):**
      - Built-in `--review agent` runs **in a trusted empty directory** (`<run_dir>/review-cwd`)—NEVER `-C <quarantine_dir>`—with a restricted profile (`permissions.tb_review.filesystem={":minimal"="read", "<review_cwd>"="read", "<quarantine>"="none", ...}`), network disabled, `--ephemeral`, `--output-schema <risk_report_schema.json>`, reading **only** bounded `tb inspect --json` data via `stdin`. (Note: built-in Codex screening spends a small amount of the lender's own Codex quota; never billed to borrower.)
      - Pluggable `--reviewer-cmd "<cmd>"` runs inside empty trusted `cwd` with minimal env (`PATH` only), `60s` timeout, passes bounded `tb inspect --json` on `stdin`, reads `RiskReport` JSON (`{ risk_level, summary, findings, recommended_action }`) on `stdout`, and **fails closed** (`REVIEWER_ERROR` -> manual review) on non-zero exit, timeout, or invalid JSON.
-   - **Unforgeable approval (`tb share` IPC + TTY + TUI code):** `tb share` listens on `~/.local/state/token-bank/run/share-<pid>.sock` (`0700` dir, `0600` socket, denied in Codex sandbox) checking same-UID credentials (`LOCAL_PEERCRED` on macOS / `SO_PEERCRED` on Linux). `tb approve <task-id> --code <6-char>` requires an interactive TTY (`process.stdin.isTTY`), exact `(task_id, turn_index, content_sha256)` binding, and the one-time 6-character code displayed **only** inside the `tb share` TUI.
+   - **Unforgeable approval (`tb share` IPC + TTY + TUI code):** `tb share` listens on `~/.local/state/token-bank/run/share-<pid>.sock` (`0700` dir, `0600` socket, zero native C++ addons) paired with a `0600` per-session 32-byte random `share-<pid>.token` verified with `timingSafeEqual` on every request (both directory and files are denied `"none"` in `permissions.tb.filesystem`). `tb approve <task-id> --code <6-char>` requires an interactive TTY (`process.stdin.isTTY`), exact `(task_id, turn_index, content_sha256)` binding, and the one-time 6-character code displayed **only** inside the `tb share` TUI.
 4. **Layer 4 — `read-only` Default Gate & Local Mode Enforcement:**
    - `tb share` defaults to `allow_write = false`. Lender checks `lease.mode === decryptedPayload.mode` AND `(mode !== "workspace-write" || localGate.allowWrite === true)` before `PENDING_REVIEW` and before `RUNNING`, rejecting replays via `seen-turns.json`.
 5. **Layer 5 — Verified OS Read/Write Isolation & Environment Stripping:**
@@ -496,7 +496,7 @@ The runner **must never** emit `--trust`, `--dangerously-bypass-approvals-and-sa
   - If Turn `n` fails, times out, is cancelled, or triggers the Output Secret Hard-Block Gate, reset `<run_dir>/workspace` cleanly back to `turn-(n-1)` (`checkout --force` + clean untracked files) or tear down `<run_dir>`.
 - **Borrower `tb diff <task-id>` & `tb apply <task-id>`:**
   - `tb diff` escapes untrusted ANSI/terminal control sequences and prominently flags binary diffs, executable/mode changes, symlinks (`120000`), deletions, and sensitive paths (`.git/`, `.husky/`, `.github/workflows/`, `package.json`, `.vscode/`, `.envrc`, `Makefile`, `AGENTS.md`).
-  - `tb apply` refuses `.git/` paths, symlinks, and binary diffs by default (requires `--allow-binary` for binary patches), prompts if sensitive hook/config files are touched, runs `git apply --check`, and applies cleanly without auto-committing.
+  - `tb apply` refuses `.git/` paths, symlinks, and binary diffs by default (requires `--allow-binary` for binary patches), prompts if sensitive hook/config files are touched, runs `git apply --check`, and applies cleanly without auto-committing (using `--intent-to-add` inside Git repos so newly created files remain visible to `computeLocalTrackedTreeSha256` across multi-turn follow-ups).
 
 ---
 
@@ -731,7 +731,7 @@ CREATE TABLE ledger_entries (
 2. **Phase 2 — Coordinator (`apps/server` / `tbd`):**
    - Implement `node:sqlite` (`BEGIN IMMEDIATE` transactions, `PRAGMA secure_delete = ON`), filesystem blob store (`blobs/<blob_id>.bin`), Ed25519 HTTP/WS auth, invite + member revocation, fenced `lease_epoch` matching, atomic decision updates, and single-point ledger commits.
 3. **Phase 3 — Client CLI/TUI & Codex Runner (`apps/cli` / `tb`):**
-   - Implement pre-lease tracked bundler (`git ls-files -z`), strict archive validator, inert quarantine + static risk scanner, sandboxed `--review agent` / `--reviewer-cmd`, local IPC socket (`LOCAL_PEERCRED`/`SO_PEERCRED`) + TTY one-time TUI code `tb approve`, outside-workspace `git` helper, restricted `permissions.tb.filesystem` Codex runner (`exec` + `resume`), `tb doctor` decoy probes, `Buffer`-backed Output Secret Hard-Block Gate, and safe `tb diff`/`tb apply`.
+   - Implement pre-lease tracked bundler (`git ls-files -z`), strict archive validator, inert quarantine + static risk scanner, sandboxed `--review agent` / `--reviewer-cmd`, pure-Node `0700`/`0600` Unix IPC socket + session token auth + TTY one-time TUI code `tb approve`, outside-workspace `git` helper, restricted `permissions.tb.filesystem` Codex runner (`exec` + `resume`), `tb doctor` decoy probes, `Buffer`-backed Output Secret Hard-Block Gate, and safe `tb diff`/`tb apply`.
 4. **Phase 4 — MVP Release Acceptance Scenarios (macOS & Linux):**
    All eight scenarios must pass before tagging `v0.1.0`:
    1. **Host read isolation:** Decoy credentials, `identity.json`, `$REAL_CODEX_HOME`, `/tmp`, and sibling task directories cannot be read during Turn 1, `--review agent` screening, or `codex exec resume`.

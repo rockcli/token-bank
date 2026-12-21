@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "tests",
+    "outDir": "dist-e2e",
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "references": [
+    { "path": "./packages/crypto" },
+    { "path": "./packages/protocol" },
+    { "path": "./apps/server" },
+    { "path": "./apps/cli" }
+  ],
+  "include": ["tests/**/*.ts"]
+}
