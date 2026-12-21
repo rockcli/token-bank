@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# TypeScript / build artifacts
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary runtime & test directories
+tmp/
+.tmp/
+.token-bank/
