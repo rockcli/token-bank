@@ -12,15 +12,18 @@ coverage/
 *.db
 *.db-wal
 *.db-shm
+*.db-journal
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite-journal
 
 # Environment & secrets
 .env
 .env.*
 *.pem
 *.key
+identity.json
 
 # OS & editor junk
 .DS_Store
